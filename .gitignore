@@ -1,0 +1,11 @@
+# тестові відео і результати
+*.mp4
+*.mkv
+*.mov
+*.gif
+*.webm
+# ffmpeg, якщо покладений поруч
+ffmpeg.exe
+ffprobe.exe
+# недокачане оновлення
+*.bat.new
