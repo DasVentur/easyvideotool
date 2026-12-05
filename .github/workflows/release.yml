@@ -1,0 +1,36 @@
+# Автореліз: після пушу в main, якщо $Version у VideoTool.ps1 нова — створює реліз vX.Y.
+# Опис релізу береться з рядка цієї версії у «Що нового» (Show-About).
+name: Автореліз
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'VideoTool.ps1'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Створити реліз, якщо версія нова
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(awk -F"'" '/^\$Version[ ]*=/ { print $2; exit }' VideoTool.ps1)
+          if [ -z "$ver" ]; then echo "Не знайшов \$Version у VideoTool.ps1"; exit 1; fi
+          tag="v$ver"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Реліз $tag уже є — нічого не роблю"
+            exit 0
+          fi
+          notes=$(grep -F "@('$tag'," VideoTool.ps1 | head -n1 | sed -E "s/^[^,]*, *'(.*)'\)?,?\r?$/\1/" | sed -E "s/'\)?,?$//")
+          [ -z "$notes" ] && notes="Video Tool $tag"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Video Tool $tag" --notes "$notes"
+          echo "Створив реліз $tag"
